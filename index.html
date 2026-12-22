@@ -21,6 +21,8 @@ h1,h2,p{margin:0}
 #home h1{font-size:44px;line-height:1.1;letter-spacing:.06em}
 #home .lead{margin:10px 0 22px;color:var(--soft);max-width:30em}
 #home h2{font-size:22px;margin-top:26px}
+#hello{margin-top:10px}
+#hello button{min-height:32px;padding:2px 10px;font-size:14px}
 #home .sub{color:var(--soft);margin-bottom:10px}
 .list{display:grid;gap:10px}
 .case{display:grid;grid-template-columns:1fr auto;gap:2px 12px;text-align:left;padding:14px 16px;width:100%}
@@ -66,7 +68,7 @@ dialog h2{font-size:22px;margin-bottom:8px}
 #pick button{padding:0 0 6px;overflow:hidden;font-size:14px}
 #pick svg,.m svg{width:100%;height:auto;display:block;margin-bottom:4px}
 .m.pic{width:280px}
-#g{width:100%;border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:#fff;margin-top:10px}
+#g,#n{width:100%;border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:#fff;margin-top:10px}
 #end svg{width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:4px;margin:10px 0 4px}
 #end h3{margin:12px 0 2px;font-size:15px;color:var(--main)}
 .key{font-size:13px;color:var(--soft)}
@@ -83,6 +85,7 @@ dialog h2{font-size:22px;margin-bottom:8px}
 <body>
 <main id="home">
   <h1>看厝</h1>
+  <p id="hello">你好，<b id="nm"></b> <button id="rename">改名</button></p>
   <p class="lead">你是建築師。業主說「簡單就好」，然後什麼都不滿意。</p>
   <h2>業主要什麼風格？</h2>
   <p class="sub">聽他說、給他看樣品，猜出他心裡那個家。</p>
@@ -90,6 +93,9 @@ dialog h2{font-size:22px;margin-bottom:8px}
   <h2>房子哪裡生病？</h2>
   <p class="sub">進階題。問屋主、做檢查，找出漏水和裂縫的真正原因。</p>
   <div id="list2" class="list"></div>
+  <h2>建築人版</h2>
+  <p class="sub">給同行的。只能問 6 次、猜 2 次，師父今天不在。</p>
+  <div id="list3" class="list"></div>
   <p class="note">這是遊戲，檢查費用是虛構的，說明也經過簡化。家裡真的有裂縫或漏水，請找專業人員到現場看。</p>
   <p class="note" id="ainote" hidden>你打字問的問題會送給 AI，由 AI 扮演業主回答。請不要輸入真實姓名、電話或地址。</p>
 </main>
@@ -115,15 +121,16 @@ dialog h2{font-size:22px;margin-bottom:8px}
 <dialog id="dt"><h2 id="dth"></h2><p id="dtp"></p><div id="tests"></div><div class="row"><button data-x>先不要</button></div></dialog>
 <dialog id="dg"><form id="gf"><h2>病因是什麼？</h2><p>寫原因，不要只寫症狀。</p><input id="g" maxlength="30" autocomplete="off" aria-label="病因" placeholder="例如：水管破裂"><div class="row"><button type="button" data-x>再想想</button><button class="go">確定</button></div></form></dialog>
 <dialog id="dp"><h2>提案哪一種風格？</h2><p>提錯三次，業主就去找別人了。</p><div id="pick"></div><div class="row"><button data-x>再想想</button></div></dialog>
+<dialog id="dn"><form id="nf"><h2>怎麼稱呼你？</h2><p>取個暱稱再開始玩，不用真名。</p><input id="n" maxlength="12" autocomplete="off" aria-label="暱稱" placeholder="最多 12 個字"><p class="note" id="nnote">暱稱、成績和你猜的答案會記錄下來，用來統計和改進題目。</p><div class="row"><button class="go">開始玩</button></div></form></dialog>
 <dialog id="end"></dialog>
 
-<script src="cases.js?v=7"></script>
+<script src="cases.js?v=8"></script>
 <script src="styles.js?v=5"></script>
 <script>
 const $ = s => document.querySelector(s), K = window.KC, S = window.ST;
 const CHIPS = ['什麼時候開始的？', '下雨會更嚴重嗎？', '在哪個位置？', '以前修過嗎？', '屋齡幾年？'];
 const CHIPS2 = ['喜歡什麼顏色？', '最討厭什麼？', '有參考照片嗎？', '跟誰一起住？', '預算多少？'];
-let c, s, st, maxQ;
+let c, s, st, maxQ, budget, maxG, me = '', uid = '', after = null;
 let save = {};
 try { save = JSON.parse(localStorage.getItem('kancuo') || '{}'); } catch (e) {}
 
@@ -133,19 +140,19 @@ function money(n) { return n.toLocaleString('en-US') + ' 元'; }
 // 房子剖面圖：一開始只標症狀，結案才畫病因
 function draw(k, full) {
   const d = k.draw;
-  const win = [52, 107, 162].map(y => `<rect x="87" y="${y}" width="6" height="22" fill="#9cc7d6" stroke="#17302f"/>`).join('');
-  const bath = [70, 125, 180].map(y => `<path d="M238 ${y}h22v14h-22z" fill="none" stroke="#7c918d"/><path d="M196 ${y + 14}v-9h8v9" fill="none" stroke="#7c918d"/>`).join('');
+  const win = (d.under ? [52] : [52, 107, 162]).map(y => `<rect x="87" y="${y}" width="6" height="22" fill="#9cc7d6" stroke="#17302f"/>`).join('');
+  const bath = (c.pro ? [] : [70, 125, 180]).map(y => `<path d="M238 ${y}h22v14h-22z" fill="none" stroke="#7c918d"/><path d="M196 ${y + 14}v-9h8v9" fill="none" stroke="#7c918d"/>`).join('');
   const pit = d.pit && full ? '<path d="M8 205V262H80V205" fill="#fff" stroke="#17302f" stroke-dasharray="5 3"/><text x="44" y="246" font-size="11" text-anchor="middle" fill="#17302f">隔壁工地</text>' : '';
-  return `<svg viewBox="0 0 350 275" role="img" aria-label="房子剖面圖">${d.floors ? '<path d="M90 208V262M270 208V262M182 208V262" stroke="#17302f" stroke-width="3" stroke-dasharray="4 7"/>' : '<path d="M0 205H350V275H0z" fill="#d9d2c3"/>'}${pit}
+  return `<svg viewBox="0 0 350 275" role="img" aria-label="房子剖面圖">${d.floors && !d.under ? '<path d="M90 208V262M270 208V262M182 208V262" stroke="#17302f" stroke-width="3" stroke-dasharray="4 7"/>' : `<path d="M0 ${d.under ? 95 : 205}H350V275H0z" fill="#d9d2c3"/>`}${pit}${d.parapet ? '<path d="M90 40V22M270 40V22" stroke="#17302f" stroke-width="6"/>' : ''}
   <path d="M90 40H270V205H90z" fill="#fff"/><g stroke="#17302f" stroke-width="5" fill="none"><path d="M90 205V40H270V205"/><path d="M82 40H278M90 95H270M90 150H270M84 205H276"/><path d="M182 40V205" stroke-width="2.5"/></g>${win}${bath}
-  <g font-size="12" fill="#5b6f6c">${(d.floors || [3, 2, 1]).map((n, i) => `<text x="285" y="${72 + i * 55}">${n} 樓</text>`).join('')}</g>
+  <g font-size="12" fill="#5b6f6c">${(d.floors || [3, 2, 1]).map((n, i) => `<text x="285" y="${72 + i * 55}">${typeof n === 'number' ? n + ' 樓' : n}</text>`).join('')}</g>
   ${full ? `<path d="${d.p}" fill="none" stroke="#0b7fab" stroke-width="4" stroke-linejoin="round" stroke-dasharray="7 4"/><circle cx="${d.c[0]}" cy="${d.c[1]}" r="6" fill="#0b7fab"/>` : ''}
   <circle cx="${d.s[0]}" cy="${d.s[1]}" r="10" fill="none" stroke="#c0392b" stroke-width="4"/></svg>`;
 }
 
 function home() {
   $('#play').hidden = true; $('#home').hidden = false;
-  [['#list1', S.CLIENTS], ['#list2', K.CASES]].forEach(([id, arr]) => { const L = $(id); L.replaceChildren();
+  [['#list1', S.CLIENTS], ['#list2', K.CASES], ['#list3', K.PRO]].forEach(([id, arr]) => { const L = $(id); L.replaceChildren();
   arr.forEach(k => {
     const r = save[k.id], b = el('button', 'case');
     b.append(el('b', '', k.title), el('span', '', `${k.who}｜${k.house}`), el('span', 'st' + (r && !r.win ? ' bad' : ''), !r ? '出發' : r.win ? r.score + ' 分' : '沒找到'));
@@ -159,23 +166,42 @@ function say(cls, text, head) {
 }
 
 function nums() {
-  $('#nq').textContent = (maxQ - s.q) + ' 次'; $('#nb').textContent = st ? (S.MAX_S - s.cost) + ' 次' : money(K.BUDGET - s.cost); $('#ng').textContent = (K.MAX_G - s.g) + ' 次';
+  $('#nq').textContent = (maxQ - s.q) + ' 次'; $('#nb').textContent = st ? (S.MAX_S - s.cost) + ' 次' : money(budget - s.cost); $('#ng').textContent = (maxG - s.g) + ' 次';
   $('#q').disabled = $('#form button').disabled = s.busy || s.q >= maxQ; $('#bt').disabled = s.busy || (st && s.cost >= S.MAX_S); $('#bg').disabled = s.busy;
   $('#q').placeholder = s.q >= maxQ ? '他不想再回答了' : '問問題…';
   document.querySelectorAll('#chips button').forEach(b => b.disabled = s.q >= maxQ);
-  $('#bh').disabled = s.hint;
+  $('#bh').disabled = s.hint || !!c.pro; $('#bh').textContent = c.pro ? '師父不在' : '問師父';
 }
 
 function start(k) {
-  c = k; st = !!k.style; maxQ = st ? S.MAX_Q : K.MAX_Q; s = { q: 0, cost: 0, g: 0, hint: false, asked: {}, done: {}, talk: [], busy: false };
+  if (!me) { after = k; return askName(); }
+  c = k; st = !!k.style; maxQ = st ? S.MAX_Q : k.pro ? K.LIMIT.q : K.MAX_Q; budget = k.pro ? K.LIMIT.b : K.BUDGET; maxG = st ? S.MAX_G : k.pro ? K.LIMIT.g : K.MAX_G; s = { t0: Date.now(), q: 0, cost: 0, g: 0, hint: false, asked: {}, done: {}, talk: [], busy: false };
   $('#home').hidden = true; $('#play').hidden = false;
   $('#ttl').textContent = k.title; $('#sub').textContent = `${k.who}｜${k.house}`;
   $('#pic').innerHTML = st ? S.room('empty') : draw(k, false);
   $('#lb').textContent = st ? '看樣品' : '檢查費'; $('#lg').textContent = st ? '可以提案' : '可以猜'; $('#bt').textContent = st ? '給看樣品' : '做檢查'; $('#bg').textContent = st ? '提案風格' : '說出病因'; $('#chat').replaceChildren(); $('#q').value = '';
   const C = $('#chips'); C.replaceChildren();
   (st ? CHIPS2 : CHIPS).forEach(t => { const b = el('button', '', t); b.type = 'button'; b.onclick = () => { if (s.busy) return; b.remove(); ask(t, true); }; C.append(b); });
-  say('sys', st ? '業主走進事務所，坐下來了' : '圖上紅圈是屋主說有問題的地方'); say('', k.open); nums();
+  say('sys', st ? '業主走進事務所，坐下來了' : '圖上紅圈是對方說有問題的地方'); say('', k.open); nums(); track('start');
 }
+
+// 暱稱和後台紀錄（只有 Cloudflare 版有後台）
+const online = !/github\.io$|^localhost$/.test(location.hostname);
+try { me = localStorage.getItem('kancuo-name') || ''; uid = localStorage.getItem('kancuo-uid') || ''; } catch (e) {}
+if (!uid) { uid = Array.from(crypto.getRandomValues(new Uint8Array(12)), x => x.toString(16).padStart(2, '0')).join(''); try { localStorage.setItem('kancuo-uid', uid); } catch (e) {} }
+function track(ev, more) {
+  if (!online || !me) return;
+  fetch('api/ev', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ev, uid, name: me, id: c ? String(c.id) : '', ...more }) }).catch(() => {});
+}
+function askName() { $('#n').value = me; if (!$('#dn').open) $('#dn').showModal(); }
+$('#nf').onsubmit = e => {
+  e.preventDefault(); const v = $('#n').value.replace(/\s+/g, ' ').trim(); if (!v) return $('#n').focus();
+  me = v; try { localStorage.setItem('kancuo-name', me); } catch (e) {}
+  $('#nm').textContent = me; $('#dn').close(); const k = after; after = null; if (k) start(k);
+};
+$('#dn').oncancel = e => { if (!me) e.preventDefault(); };
+$('#rename').onclick = askName;
+$('#nm').textContent = me; $('#nnote').hidden = !online;
 
 // 有 AI 的網站先問 AI 業主；AI 沒空、額度用完或沒有 AI 時，用寫好的回答
 let aiOn = !/github\.io$|^localhost$/.test(location.hostname) || new URLSearchParams(location.search).has('ai');
@@ -184,7 +210,7 @@ async function askAI(t) {
   const x = new AbortController(), timer = setTimeout(() => x.abort(), 9000);
   try {
     const r = await fetch('api/ask', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: String(c.id), q: t, h: s.talk.slice(-3) }), signal: x.signal });
-    if (r.status === 404 || r.status === 405) aiOn = false;
+    if (r.status === 405) aiOn = false;
     return r.ok ? await r.json() : null;
   } catch (e) { return null; } finally { clearTimeout(timer); }
 }
@@ -214,7 +240,7 @@ async function ask(t, quick) {
 function openTests() {
   const T = $('#tests'); T.replaceChildren();
   $('#dth').textContent = st ? '給他看哪個樣品？' : '要做什麼檢查？';
-  $('#dtp').textContent = st ? '最多看 4 個，再多他就煩了。' : '屋主只肯出 12,000 元，花完就沒了。';
+  $('#dtp').textContent = st ? '最多看 4 個，再多他就煩了。' : `對方只肯出 ${money(budget)}，花完就沒了。`;
   if (st) {
     S.SAMPLES.forEach(t => {
       const b = el('button'); b.append(el('span', '', t.name), el('span', '', s.done[t.id] ? '看過了' : '')); b.disabled = !!s.done[t.id];
@@ -225,7 +251,7 @@ function openTests() {
   }
   K.TESTS.forEach(t => {
     const b = el('button'); b.append(el('span', '', t.name), el('span', '', s.done[t.id] ? '做過了' : t.price ? money(t.price) : '免費'));
-    b.disabled = !!s.done[t.id] || s.cost + t.price > K.BUDGET;
+    b.disabled = !!s.done[t.id] || s.cost + t.price > budget;
     b.onclick = () => { s.done[t.id] = 1; s.cost += t.price; $('#dt').close(); say('rep', K.test(c, t.id), '檢查結果：' + t.name); nums(); };
     T.append(b);
   });
@@ -234,6 +260,7 @@ function openTests() {
 
 function finish(win) {
   const score = win ? Math.max(10, 100 - s.q * 3 - (st ? s.cost * 3 : Math.round(s.cost / 500)) - s.g * 15 - (s.hint ? 10 : 0)) : 0;
+  track('end', { win, score, q: s.q, wrong: s.g, secs: Math.round((Date.now() - s.t0) / 1000) });
   const old = save[c.id];
   if (!old || score > old.score) save[c.id] = { win, score };
   try { localStorage.setItem('kancuo', JSON.stringify(save)); } catch (e) {}
@@ -241,7 +268,7 @@ function finish(win) {
   const used = st ? `看了 ${s.cost} 個樣品` : `花了 ${money(s.cost)}`;
   const D = $('#end'); D.replaceChildren();
   D.append(el('div', 'stamp', rank), el('h2', '', st ? (win ? '「對！就是這個！」' : '業主去找別人了') : win ? '找到病因了！' : '這次沒找到'));
-  D.append(el('p', '', win ? `${score} 分。問了 ${s.q} 次，${used}。` : st ? '他說：「我們再聯絡。」' : '屋主決定去找別人了。'));
+  D.append(el('p', '', win ? `${score} 分。問了 ${s.q} 次，${used}。` : st ? '他說：「我們再聯絡。」' : '對方決定去找別人了。'));
   const p = el('div'); p.innerHTML = st ? S.room(c.style) : draw(c, true); D.append(p); if (!st) D.append(el('p', 'key', '紅圈是症狀，藍點是病因的位置'));
   (st ? [['業主要的是', S.STYLES.find(x => x.id === c.style).name], ['怎麼看出來', c.why]] : [['病因', c.answer], ['為什麼', c.why], ['怎麼處理', c.fix], ...(c.master ? [['師父說', c.master]] : [])]).forEach(([h, t]) => D.append(el('h3', '', h), el('p', '', t)));
   const row = el('div', 'row'), sh = el('button', '', '分享結果'), ok = el('button', 'go', st ? '見下一位業主' : '看下一間');
@@ -262,8 +289,8 @@ function openPick() {
       $('#dp').close(); s.done['p' + x.id] = 1;
       say('me pic', '我提案：' + x.name); const m = $('#chat').lastChild; m.insertAdjacentHTML('afterbegin', S.room(x.id));
       if (x.id === c.style) return finish(true);
-      s.g++; nums();
-      if (s.g >= S.MAX_G) return finish(false);
+      s.g++; nums(); track('miss', { txt: x.name });
+      if (s.g >= maxG) return finish(false);
       say('', c.no[x.id] || '感覺不太對…可是我說不上來哪裡不對。');
     };
     P.append(b);
@@ -280,15 +307,15 @@ $('#gf').onsubmit = e => {
   $('#dg').close(); say('me', '我覺得是：' + t);
   const r = K.judge(c, t);
   if (r.ok) return finish(true);
-  s.g++; nums();
-  if (s.g >= K.MAX_G) return finish(false);
+  s.g++; nums(); track('miss', { txt: t });
+  if (s.g >= maxG) return finish(false);
   say('tip', r.text, '不對喔');
 };
 $('#end').onclose = home;
 $('#back').onclick = home;
 document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => b.closest('dialog').close());
 home();
-{ const id = new URLSearchParams(location.search).get('c'), k = [...S.CLIENTS, ...K.CASES].find(x => String(x.id) === id); if (k) start(k); }
+{ const id = new URLSearchParams(location.search).get('c'), k = [...S.CLIENTS, ...K.CASES, ...K.PRO].find(x => String(x.id) === id); if (k) start(k); else if (!me) askName(); }
 $('#ainote').hidden = !aiOn;
 </script>
 </body>
