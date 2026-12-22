@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>菜鳥建築師｜業主到底要什麼</title>
+<title>看厝｜業主到底要什麼</title>
 <style>
 :root{color-scheme:light;--bg:#cfd2d1;--sheet:#fdfdfb;--ink:#16191b;--soft:#5d6568;--line:#16191b;--thin:#b9bfc0;--red:#cf2a1e;--trace:#f7e8a4}
 *{box-sizing:border-box}
@@ -119,7 +119,7 @@ dialog h2{font-size:22px;margin-bottom:8px;line-height:1.3}
 </head>
 <body>
 <main id="home"><div class="paper">
-  <h1>菜鳥建築師</h1>
+  <h1>看厝</h1>
   <p class="lead">業主說「簡單就好」，然後什麼都不滿意。</p>
   <div class="tb">
     <div><small>設計</small><b id="nm"></b><button id="rename">改名</button></div>
@@ -163,8 +163,8 @@ dialog h2{font-size:22px;margin-bottom:8px;line-height:1.3}
 <dialog id="dn"><form id="nf"><h2>怎麼稱呼你？</h2><p>取個暱稱再開始玩，不用真名。</p><input id="n" maxlength="12" autocomplete="off" aria-label="暱稱" placeholder="最多 12 個字"><p class="note" id="nnote">暱稱、成績和你猜的答案會記錄下來，用來統計和改進題目。</p><div class="row"><button class="go">開始玩</button></div></form></dialog>
 <dialog id="end"></dialog>
 
-<script src="cases.js?v=15"></script>
-<script src="styles.js?v=9"></script>
+<script src="cases.js?v=16"></script>
+<script src="styles.js?v=10"></script>
 <script>
 const $ = s => document.querySelector(s), K = window.KC, S = window.ST;
 const CHIPS = ['什麼時候開始的？', '下雨會更嚴重嗎？', '在哪個位置？', '以前修過嗎？', '屋齡幾年？'];
@@ -310,7 +310,7 @@ function fired() {
   track('fired'); const [h, t, stamp] = K.FIRE[c.id], k = c, D = $('#end'); D.replaceChildren();
   D.append(el('div', 'stamp', stamp), el('h2', '', h), el('p', 'crown', `${c.who}：「${t}」`), el('p', 'key', '這次不算答錯，答案也不告訴你。去道歉，還有機會。'));
   const row = el('div', 'row'), sh = el('button', '', '分享結果'), ok = el('button', 'go', '道歉重來');
-  sh.onclick = () => share(sh, `【菜鳥建築師】「${k.title}」\n${h}！\n${k.who}：「${t}」\n你能撐多久？\n${location.origin}${location.pathname}?c=${k.id}`);
+  sh.onclick = () => share(sh, `【看厝】「${k.title}」\n${h}！\n${k.who}：「${t}」\n你能撐多久？\n${location.origin}${location.pathname}?c=${k.id}`);
   ok.onclick = () => { again = k; D.close(); };
   row.append(sh, ok); D.append(row); D.showModal(); D.scrollTop = 0;
 }
@@ -359,7 +359,7 @@ function finish(win) {
   (st ? [['業主要的是', S.STYLES.find(x => x.id === c.style).name], ['怎麼看出來', c.why]] : [['病因', c.answer], ['為什麼', c.why], ['怎麼處理', c.fix], ...(c.master ? [['師父說', c.master]] : [])]).forEach(([h, t]) => D.append(el('h3', '', h), el('p', '', t)));
   const row = el('div', 'row'), sh = el('button', '', '分享結果'), ok = el('button', 'go', st ? '見下一位業主' : '看下一間');
   sh.onclick = () => {
-    const t = `【菜鳥建築師】「${c.title}」\n${win ? `我是${rank}，${score} 分！問了 ${s.q} 次，${used}` : '我失敗了…'}\n${st ? '你猜得出這個業主要什麼風格嗎？' : '你看得出這間房子怎麼了嗎？'}\n${location.origin}${location.pathname}?c=${c.id}`;
+    const t = `【看厝】「${c.title}」\n${win ? `我是${rank}，${score} 分！問了 ${s.q} 次，${used}` : '我失敗了…'}\n${st ? '你猜得出這個業主要什麼風格嗎？' : '你看得出這間房子怎麼了嗎？'}\n${location.origin}${location.pathname}?c=${c.id}`;
     share(sh, t);
   };
   ok.onclick = () => D.close();

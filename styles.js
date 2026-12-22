@@ -1,4 +1,4 @@
-// 菜鳥建築師：猜業主風格的資料。改完請跑 node ../check.js
+// 看厝：猜業主風格的資料。改完請跑 node ../check.js
 (function (root) {
   const TOPICS = {
     color: ['顏色', '色', '白', '黑', '木頭色', '深', '淺'],

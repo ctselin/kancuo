@@ -1,4 +1,4 @@
-// 菜鳥建築師：案件資料。改完請跑 node ../check.js
+// 看厝：案件資料。改完請跑 node ../check.js
 (function (root) {
   // 問題分類：玩家自由打字，用關鍵字歸類
   const TOPICS = {
