@@ -264,7 +264,7 @@
   const TITLE_MIN = 5;
   function title(save) {
     const r = Object.values(save), n = r.length, ok = r.filter(x => x.first ?? x.win).length, rate = n ? Math.floor(ok * 100 / n) : 0;
-    const text = n < TITLE_MIN ? '' : rate === 100 ? '你老實說，你是不是 AI？' : rate >= 80 ? '我現在封你為…恩，想不到了' : rate >= 70 ? '我現在封你為「腳勤的建人」' : rate >= 60 ? '我現在封你為「小健人」' : '';
+    const text = n < TITLE_MIN ? '' : rate === 100 ? '你老實說你是不是AI' : rate >= 80 ? '我現在封你為「腳勤的建人」' : rate >= 60 ? '我現在封你為「小健人」' : '';
     return { n, ok, rate, text };
   }
 
