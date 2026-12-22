@@ -117,7 +117,7 @@ dialog h2{font-size:22px;margin-bottom:8px}
 <dialog id="dp"><h2>提案哪一種風格？</h2><p>提錯三次，業主就去找別人了。</p><div id="pick"></div><div class="row"><button data-x>再想想</button></div></dialog>
 <dialog id="end"></dialog>
 
-<script src="cases.js?v=5"></script>
+<script src="cases.js?v=7"></script>
 <script src="styles.js?v=5"></script>
 <script>
 const $ = s => document.querySelector(s), K = window.KC, S = window.ST;
@@ -136,9 +136,9 @@ function draw(k, full) {
   const win = [52, 107, 162].map(y => `<rect x="87" y="${y}" width="6" height="22" fill="#9cc7d6" stroke="#17302f"/>`).join('');
   const bath = [70, 125, 180].map(y => `<path d="M238 ${y}h22v14h-22z" fill="none" stroke="#7c918d"/><path d="M196 ${y + 14}v-9h8v9" fill="none" stroke="#7c918d"/>`).join('');
   const pit = d.pit && full ? '<path d="M8 205V262H80V205" fill="#fff" stroke="#17302f" stroke-dasharray="5 3"/><text x="44" y="246" font-size="11" text-anchor="middle" fill="#17302f">隔壁工地</text>' : '';
-  return `<svg viewBox="0 0 350 275" role="img" aria-label="房子剖面圖"><path d="M0 205H350V275H0z" fill="#d9d2c3"/>${pit}
+  return `<svg viewBox="0 0 350 275" role="img" aria-label="房子剖面圖">${d.floors ? '<path d="M90 208V262M270 208V262M182 208V262" stroke="#17302f" stroke-width="3" stroke-dasharray="4 7"/>' : '<path d="M0 205H350V275H0z" fill="#d9d2c3"/>'}${pit}
   <path d="M90 40H270V205H90z" fill="#fff"/><g stroke="#17302f" stroke-width="5" fill="none"><path d="M90 205V40H270V205"/><path d="M82 40H278M90 95H270M90 150H270M84 205H276"/><path d="M182 40V205" stroke-width="2.5"/></g>${win}${bath}
-  <g font-size="12" fill="#5b6f6c"><text x="285" y="72">3 樓</text><text x="285" y="127">2 樓</text><text x="285" y="182">1 樓</text></g>
+  <g font-size="12" fill="#5b6f6c">${(d.floors || [3, 2, 1]).map((n, i) => `<text x="285" y="${72 + i * 55}">${n} 樓</text>`).join('')}</g>
   ${full ? `<path d="${d.p}" fill="none" stroke="#0b7fab" stroke-width="4" stroke-linejoin="round" stroke-dasharray="7 4"/><circle cx="${d.c[0]}" cy="${d.c[1]}" r="6" fill="#0b7fab"/>` : ''}
   <circle cx="${d.s[0]}" cy="${d.s[1]}" r="10" fill="none" stroke="#c0392b" stroke-width="4"/></svg>`;
 }
@@ -243,7 +243,7 @@ function finish(win) {
   D.append(el('div', 'stamp', rank), el('h2', '', st ? (win ? '「對！就是這個！」' : '業主去找別人了') : win ? '找到病因了！' : '這次沒找到'));
   D.append(el('p', '', win ? `${score} 分。問了 ${s.q} 次，${used}。` : st ? '他說：「我們再聯絡。」' : '屋主決定去找別人了。'));
   const p = el('div'); p.innerHTML = st ? S.room(c.style) : draw(c, true); D.append(p); if (!st) D.append(el('p', 'key', '紅圈是症狀，藍點是病因的位置'));
-  (st ? [['業主要的是', S.STYLES.find(x => x.id === c.style).name], ['怎麼看出來', c.why]] : [['病因', c.answer], ['為什麼', c.why], ['怎麼處理', c.fix]]).forEach(([h, t]) => D.append(el('h3', '', h), el('p', '', t)));
+  (st ? [['業主要的是', S.STYLES.find(x => x.id === c.style).name], ['怎麼看出來', c.why]] : [['病因', c.answer], ['為什麼', c.why], ['怎麼處理', c.fix], ...(c.master ? [['師父說', c.master]] : [])]).forEach(([h, t]) => D.append(el('h3', '', h), el('p', '', t)));
   const row = el('div', 'row'), sh = el('button', '', '分享結果'), ok = el('button', 'go', st ? '見下一位業主' : '看下一間');
   sh.onclick = async () => {
     const t = `【看厝】「${c.title}」\n${win ? `我是${rank}，${score} 分！問了 ${s.q} 次，${used}` : '我失敗了…'}\n${st ? '你猜得出這個業主要什麼風格嗎？' : '你看得出這間房子怎麼了嗎？'}\n${location.origin}${location.pathname}?c=${c.id}`;
