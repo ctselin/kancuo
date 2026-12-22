@@ -1,4 +1,4 @@
-// 看厝：案件資料。改完請跑 node ../check.js
+// 菜鳥建築師：案件資料。改完請跑 node ../check.js
 (function (root) {
   // 問題分類：玩家自由打字，用關鍵字歸類
   const TOPICS = {
@@ -391,6 +391,14 @@
     }
   ];
 
+  // 封號：答對率看每題第一次玩的結果，玩過 5 題才封
+  const TITLE_MIN = 5;
+  function title(save) {
+    const r = Object.values(save), n = r.length, ok = r.filter(x => x.first ?? x.win).length, rate = n ? Math.floor(ok * 100 / n) : 0;
+    const text = n < TITLE_MIN ? '' : rate >= 80 ? '我現在封你為…恩，想不到了' : rate >= 70 ? '我現在封你為「腳勤的建人」' : rate >= 60 ? '我現在封你為「小健人」' : '';
+    return { n, ok, rate, text };
+  }
+
   const TEXT = {
     unknown: ['蛤？我聽不太懂，你換個方式問。', '這個我不知道怎麼回答欸。', '你問這個要做什麼？'],
     none: ['這個我沒注意，應該還好吧。', '沒有欸，沒什麼特別的。', '這個都正常啊。']
@@ -438,6 +446,6 @@
     return { ok: false, text: n ? n[1] : '不是這個。再看看手上的線索。' };
   }
 
-  const api = { CASES, PRO, TESTS, TOPICS, ask, test, judge, topicOf, BUDGET: 12000, MAX_Q: 10, MAX_G: 3, LIMIT: { q: 6, b: 10000, g: 2 } };
+  const api = { title, TITLE_MIN, CASES, PRO, TESTS, TOPICS, ask, test, judge, topicOf, BUDGET: 12000, MAX_Q: 10, MAX_G: 3, LIMIT: { q: 6, b: 10000, g: 2 } };
   if (typeof module !== 'undefined') module.exports = api; else root.KC = api;
 })(this);

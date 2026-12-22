@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>看厝｜業主到底要什麼</title>
+<title>菜鳥建築師｜業主到底要什麼</title>
 <style>
 :root{--bg:#dfe4e1;--sheet:#f7f9f7;--ink:#17302f;--soft:#5b6f6c;--line:#b5c1bd;--main:#0f5c59;--red:#c0392b;--me:#cfe6d8}
 *{box-sizing:border-box}
@@ -23,6 +23,8 @@ h1,h2,p{margin:0}
 #home h2{font-size:22px;margin-top:26px}
 #hello{margin-top:10px}
 #hello button{min-height:32px;padding:2px 10px;font-size:14px}
+#rank{margin-top:10px;padding:10px 14px;background:var(--sheet);border-left:4px solid var(--red)}
+#rank b{display:block;font-size:19px}
 #home .sub{color:var(--soft);margin-bottom:10px}
 .list{display:grid;gap:10px}
 .case{display:grid;grid-template-columns:1fr auto;gap:2px 12px;text-align:left;padding:14px 16px;width:100%}
@@ -71,6 +73,7 @@ dialog h2{font-size:22px;margin-bottom:8px}
 #g,#n{width:100%;border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:#fff;margin-top:10px}
 #end svg{width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:4px;margin:10px 0 4px}
 #end h3{margin:12px 0 2px;font-size:15px;color:var(--main)}
+.crown{font-size:20px;font-weight:700}
 .key{font-size:13px;color:var(--soft)}
 .stamp{float:right;border:3px solid var(--red);color:var(--red);font-weight:900;border-radius:6px;padding:4px 10px;transform:rotate(-7deg);line-height:1.2;text-align:center}
 
@@ -84,8 +87,9 @@ dialog h2{font-size:22px;margin-bottom:8px}
 </head>
 <body>
 <main id="home">
-  <h1>看厝</h1>
+  <h1>菜鳥建築師</h1>
   <p id="hello">你好，<b id="nm"></b> <button id="rename">改名</button></p>
+  <p id="rank" hidden></p>
   <p class="lead">你是建築師。業主說「簡單就好」，然後什麼都不滿意。</p>
   <h2>業主要什麼風格？</h2>
   <p class="sub">聽他說、給他看樣品，猜出他心裡那個家。</p>
@@ -124,8 +128,8 @@ dialog h2{font-size:22px;margin-bottom:8px}
 <dialog id="dn"><form id="nf"><h2>怎麼稱呼你？</h2><p>取個暱稱再開始玩，不用真名。</p><input id="n" maxlength="12" autocomplete="off" aria-label="暱稱" placeholder="最多 12 個字"><p class="note" id="nnote">暱稱、成績和你猜的答案會記錄下來，用來統計和改進題目。</p><div class="row"><button class="go">開始玩</button></div></form></dialog>
 <dialog id="end"></dialog>
 
-<script src="cases.js?v=8"></script>
-<script src="styles.js?v=5"></script>
+<script src="cases.js?v=9"></script>
+<script src="styles.js?v=6"></script>
 <script>
 const $ = s => document.querySelector(s), K = window.KC, S = window.ST;
 const CHIPS = ['什麼時候開始的？', '下雨會更嚴重嗎？', '在哪個位置？', '以前修過嗎？', '屋齡幾年？'];
@@ -152,6 +156,9 @@ function draw(k, full) {
 
 function home() {
   $('#play').hidden = true; $('#home').hidden = false;
+  const T = K.title(save), R = $('#rank'); R.hidden = !T.n; R.replaceChildren();
+  if (T.text) R.append(el('b', '', T.text));
+  R.append(document.createTextNode(`答對率 ${T.rate}%（${T.n} 題對 ${T.ok} 題）` + (T.n < K.TITLE_MIN ? `，玩滿 ${K.TITLE_MIN} 題就封號` : '')));
   [['#list1', S.CLIENTS], ['#list2', K.CASES], ['#list3', K.PRO]].forEach(([id, arr]) => { const L = $(id); L.replaceChildren();
   arr.forEach(k => {
     const r = save[k.id], b = el('button', 'case');
@@ -262,18 +269,22 @@ function finish(win) {
   const score = win ? Math.max(10, 100 - s.q * 3 - (st ? s.cost * 3 : Math.round(s.cost / 500)) - s.g * 15 - (s.hint ? 10 : 0)) : 0;
   track('end', { win, score, q: s.q, wrong: s.g, secs: Math.round((Date.now() - s.t0) / 1000) });
   const old = save[c.id];
+  const first = old ? old.first ?? old.win : win, had = K.title(save).text;
   if (!old || score > old.score) save[c.id] = { win, score };
+  save[c.id].first = first;
+  const now = K.title(save), fresh = now.text && now.text !== had ? now.text : '';
   try { localStorage.setItem('kancuo', JSON.stringify(save)); } catch (e) {}
   const rank = !win ? '再練練' : score >= 80 ? (st ? '讀心大師' : '神醫') : score >= 60 ? '老手' : '過關';
   const used = st ? `看了 ${s.cost} 個樣品` : `花了 ${money(s.cost)}`;
   const D = $('#end'); D.replaceChildren();
   D.append(el('div', 'stamp', rank), el('h2', '', st ? (win ? '「對！就是這個！」' : '業主去找別人了') : win ? '找到病因了！' : '這次沒找到'));
   D.append(el('p', '', win ? `${score} 分。問了 ${s.q} 次，${used}。` : st ? '他說：「我們再聯絡。」' : '對方決定去找別人了。'));
+  if (fresh) D.append(el('h3', '', `答對率 ${now.rate}%`), el('p', 'crown', fresh));
   const p = el('div'); p.innerHTML = st ? S.room(c.style) : draw(c, true); D.append(p); if (!st) D.append(el('p', 'key', '紅圈是症狀，藍點是病因的位置'));
   (st ? [['業主要的是', S.STYLES.find(x => x.id === c.style).name], ['怎麼看出來', c.why]] : [['病因', c.answer], ['為什麼', c.why], ['怎麼處理', c.fix], ...(c.master ? [['師父說', c.master]] : [])]).forEach(([h, t]) => D.append(el('h3', '', h), el('p', '', t)));
   const row = el('div', 'row'), sh = el('button', '', '分享結果'), ok = el('button', 'go', st ? '見下一位業主' : '看下一間');
   sh.onclick = async () => {
-    const t = `【看厝】「${c.title}」\n${win ? `我是${rank}，${score} 分！問了 ${s.q} 次，${used}` : '我失敗了…'}\n${st ? '你猜得出這個業主要什麼風格嗎？' : '你看得出這間房子怎麼了嗎？'}\n${location.origin}${location.pathname}?c=${c.id}`;
+    const t = `【菜鳥建築師】「${c.title}」\n${win ? `我是${rank}，${score} 分！問了 ${s.q} 次，${used}` : '我失敗了…'}\n${st ? '你猜得出這個業主要什麼風格嗎？' : '你看得出這間房子怎麼了嗎？'}\n${location.origin}${location.pathname}?c=${c.id}`;
     try { if (navigator.share) await navigator.share({ text: t }); else { await navigator.clipboard.writeText(t); sh.textContent = '已複製'; } }
     catch (e) { if (e.name !== 'AbortError') sh.textContent = '沒辦法分享'; }
   };
