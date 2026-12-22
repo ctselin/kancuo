@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>看厝｜業主到底要什麼</title>
+<style>
+:root{--bg:#dfe4e1;--sheet:#f7f9f7;--ink:#17302f;--soft:#5b6f6c;--line:#b5c1bd;--main:#0f5c59;--red:#c0392b;--me:#cfe6d8}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--sheet);border-radius:6px;padding:8px 12px;min-height:44px}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid #e0a526;outline-offset:1px}
+.go{background:var(--main);border-color:var(--main);color:#fff;font-weight:700}
+[hidden]{display:none!important}
+h1,h2,p{margin:0}
+
+#home{max-width:720px;margin:auto;padding:28px 16px 40px}
+#home h1{font-size:44px;line-height:1.1;letter-spacing:.06em}
+#home .lead{margin:10px 0 22px;color:var(--soft);max-width:30em}
+#home h2{font-size:22px;margin-top:26px}
+#home .sub{color:var(--soft);margin-bottom:10px}
+.list{display:grid;gap:10px}
+.case{display:grid;grid-template-columns:1fr auto;gap:2px 12px;text-align:left;padding:14px 16px;width:100%}
+.case b{font-size:18px}
+.case span{color:var(--soft);font-size:14px}
+.case .st{grid-row:1/3;grid-column:2;align-self:center;font-weight:700;color:var(--main)}
+.case .st.bad{color:var(--red)}
+.note{margin-top:22px;font-size:13px;color:var(--soft)}
+
+#play{height:100dvh;max-width:1000px;margin:auto;display:grid;grid-template:auto auto 1fr auto/1fr;background:var(--sheet)}
+header{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line)}
+header div{flex:1;min-width:0;line-height:1.3}
+header b{display:block}
+header small{color:var(--soft)}
+#side{border-bottom:1px solid var(--line);padding:6px 12px;display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:center}
+#side svg{width:100%;height:auto;display:block}
+.nums{display:grid;gap:2px;font-size:15px}
+.nums div{display:flex;justify-content:space-between;border-bottom:1px dotted var(--line)}
+.nums b{font-variant-numeric:tabular-nums}
+#chat{overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:84%;padding:8px 12px;border-radius:12px;background:#fff;border:1px solid var(--line);align-self:flex-start;overflow-wrap:anywhere}
+.m.me{align-self:flex-end;background:var(--me);border-color:transparent}
+.m.rep{max-width:100%;align-self:stretch;border-radius:4px;border:1px solid var(--main)}
+.m.rep b,.m.tip b{display:block;font-size:14px;color:var(--main)}
+.m.tip{align-self:stretch;max-width:100%;background:#fbf0d3;border-color:#e2c77d}
+.m.sys{align-self:center;background:none;border:0;color:var(--soft);font-size:14px;padding:0;text-align:center}
+footer{border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom));display:grid;gap:8px}
+#chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+#chips button{white-space:nowrap;font-size:14px;padding:4px 12px;border-radius:22px}
+#form{display:flex;gap:8px}
+#q{flex:1;min-width:0;border:1px solid var(--line);border-radius:6px;padding:8px 12px;background:#fff}
+.acts{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px}
+.acts button{padding:8px 4px}
+
+dialog{border:0;border-radius:8px;padding:18px;width:min(520px,calc(100vw - 24px));max-height:88dvh;background:var(--sheet);color:var(--ink)}
+dialog::backdrop{background:rgba(15,35,34,.6)}
+dialog h2{font-size:22px;margin-bottom:8px}
+#tests{display:grid;gap:6px;margin:10px 0}
+#tests button{display:flex;justify-content:space-between;text-align:left}
+.row{display:flex;gap:8px;margin-top:14px}
+.row button{flex:1}
+#pick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+#pick button{padding:0 0 6px;overflow:hidden;font-size:14px}
+#pick svg,.m svg{width:100%;height:auto;display:block;margin-bottom:4px}
+.m.pic{width:280px}
+#g{width:100%;border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:#fff;margin-top:10px}
+#end svg{width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:4px;margin:10px 0 4px}
+#end h3{margin:12px 0 2px;font-size:15px;color:var(--main)}
+.key{font-size:13px;color:var(--soft)}
+.stamp{float:right;border:3px solid var(--red);color:var(--red);font-weight:900;border-radius:6px;padding:4px 10px;transform:rotate(-7deg);line-height:1.2;text-align:center}
+
+@media(min-width:820px){
+ #play{grid-template:auto 1fr auto/320px 1fr}
+ header{grid-column:1/3}
+ #side{grid-row:2/4;grid-template-columns:1fr;align-content:start;border:0;border-right:1px solid var(--line);padding:16px}
+ #chat{padding:18px}
+}
+</style>
+</head>
+<body>
+<main id="home">
+  <h1>看厝</h1>
+  <p class="lead">你是建築師。業主說「簡單就好」，然後什麼都不滿意。</p>
+  <h2>業主要什麼風格？</h2>
+  <p class="sub">聽他說、給他看樣品，猜出他心裡那個家。</p>
+  <div id="list1" class="list"></div>
+  <h2>房子哪裡生病？</h2>
+  <p class="sub">進階題。問屋主、做檢查，找出漏水和裂縫的真正原因。</p>
+  <div id="list2" class="list"></div>
+  <p class="note">這是遊戲，檢查費用是虛構的，說明也經過簡化。家裡真的有裂縫或漏水，請找專業人員到現場看。</p>
+</main>
+
+<main id="play" hidden>
+  <header><button id="back">離開</button><div><b id="ttl"></b><small id="sub"></small></div></header>
+  <section id="side">
+    <div id="pic"></div>
+    <div class="nums">
+      <div>還能問<b id="nq"></b></div>
+      <div><span id="lb"></span><b id="nb"></b></div>
+      <div><span id="lg"></span><b id="ng"></b></div>
+    </div>
+  </section>
+  <section id="chat" aria-live="polite"></section>
+  <footer>
+    <div id="chips"></div>
+    <form id="form"><input id="q" maxlength="40" autocomplete="off" aria-label="問屋主" placeholder="問屋主問題…"><button class="go">問</button></form>
+    <div class="acts"><button id="bt">做檢查</button><button id="bh">問師父</button><button id="bg" class="go">說出病因</button></div>
+  </footer>
+</main>
+
+<dialog id="dt"><h2 id="dth"></h2><p id="dtp"></p><div id="tests"></div><div class="row"><button data-x>先不要</button></div></dialog>
+<dialog id="dg"><form id="gf"><h2>病因是什麼？</h2><p>寫原因，不要只寫症狀。</p><input id="g" maxlength="20" autocomplete="off" aria-label="病因" placeholder="例如：水管破裂"><div class="row"><button type="button" data-x>再想想</button><button class="go">確定</button></div></form></dialog>
+<dialog id="dp"><h2>提案哪一種風格？</h2><p>提錯三次，業主就去找別人了。</p><div id="pick"></div><div class="row"><button data-x>再想想</button></div></dialog>
+<dialog id="end"></dialog>
+
+<script src="cases.js?v=3"></script>
+<script src="styles.js?v=3"></script>
+<script>
+const $ = s => document.querySelector(s), K = window.KC, S = window.ST;
+const CHIPS = ['什麼時候開始的？', '下雨會更嚴重嗎？', '在哪個位置？', '以前修過嗎？', '屋齡幾年？'];
+const CHIPS2 = ['喜歡什麼顏色？', '最討厭什麼？', '有參考照片嗎？', '跟誰一起住？', '預算多少？'];
+let c, s, st, maxQ;
+let save = {};
+try { save = JSON.parse(localStorage.getItem('kancuo') || '{}'); } catch (e) {}
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+function money(n) { return n.toLocaleString('en-US') + ' 元'; }
+
+// 房子剖面圖：一開始只標症狀，結案才畫病因
+function draw(k, full) {
+  const d = k.draw;
+  const win = [52, 107, 162].map(y => `<rect x="87" y="${y}" width="6" height="22" fill="#9cc7d6" stroke="#17302f"/>`).join('');
+  const bath = [70, 125, 180].map(y => `<path d="M238 ${y}h22v14h-22z" fill="none" stroke="#7c918d"/><path d="M196 ${y + 14}v-9h8v9" fill="none" stroke="#7c918d"/>`).join('');
+  const pit = d.pit && full ? '<path d="M8 205V262H80V205" fill="#fff" stroke="#17302f" stroke-dasharray="5 3"/><text x="44" y="246" font-size="11" text-anchor="middle" fill="#17302f">隔壁工地</text>' : '';
+  return `<svg viewBox="0 0 350 275" role="img" aria-label="房子剖面圖"><path d="M0 205H350V275H0z" fill="#d9d2c3"/>${pit}
+  <path d="M90 40H270V205H90z" fill="#fff"/><g stroke="#17302f" stroke-width="5" fill="none"><path d="M90 205V40H270V205"/><path d="M82 40H278M90 95H270M90 150H270M84 205H276"/><path d="M182 40V205" stroke-width="2.5"/></g>${win}${bath}
+  <g font-size="12" fill="#5b6f6c"><text x="285" y="72">3 樓</text><text x="285" y="127">2 樓</text><text x="285" y="182">1 樓</text></g>
+  ${full ? `<path d="${d.p}" fill="none" stroke="#0b7fab" stroke-width="4" stroke-linejoin="round" stroke-dasharray="7 4"/><circle cx="${d.c[0]}" cy="${d.c[1]}" r="6" fill="#0b7fab"/>` : ''}
+  <circle cx="${d.s[0]}" cy="${d.s[1]}" r="10" fill="none" stroke="#c0392b" stroke-width="4"/></svg>`;
+}
+
+function home() {
+  $('#play').hidden = true; $('#home').hidden = false;
+  [['#list1', S.CLIENTS], ['#list2', K.CASES]].forEach(([id, arr]) => { const L = $(id); L.replaceChildren();
+  arr.forEach(k => {
+    const r = save[k.id], b = el('button', 'case');
+    b.append(el('b', '', k.title), el('span', '', `${k.who}｜${k.house}`), el('span', 'st' + (r && !r.win ? ' bad' : ''), !r ? '出發' : r.win ? r.score + ' 分' : '沒找到'));
+    b.onclick = () => start(k); L.append(b);
+  }); });
+}
+
+function say(cls, text, head) {
+  const m = el('div', 'm ' + cls); if (head) m.append(el('b', '', head)); m.append(document.createTextNode(text));
+  $('#chat').append(m); $('#chat').scrollTop = 1e9;
+}
+
+function nums() {
+  $('#nq').textContent = (maxQ - s.q) + ' 次'; $('#nb').textContent = st ? (S.MAX_S - s.cost) + ' 次' : money(K.BUDGET - s.cost); $('#ng').textContent = (K.MAX_G - s.g) + ' 次';
+  $('#q').disabled = $('#form button').disabled = s.q >= maxQ; $('#bt').disabled = st && s.cost >= S.MAX_S;
+  $('#q').placeholder = s.q >= maxQ ? '他不想再回答了' : '問問題…';
+  document.querySelectorAll('#chips button').forEach(b => b.disabled = s.q >= maxQ);
+  $('#bh').disabled = s.hint;
+}
+
+function start(k) {
+  c = k; st = !!k.style; maxQ = st ? S.MAX_Q : K.MAX_Q; s = { q: 0, cost: 0, g: 0, hint: false, asked: {}, done: {} };
+  $('#home').hidden = true; $('#play').hidden = false;
+  $('#ttl').textContent = k.title; $('#sub').textContent = `${k.who}｜${k.house}`;
+  $('#pic').innerHTML = st ? S.room('empty') : draw(k, false);
+  $('#lb').textContent = st ? '看樣品' : '檢查費'; $('#lg').textContent = st ? '可以提案' : '可以猜'; $('#bt').textContent = st ? '給看樣品' : '做檢查'; $('#bg').textContent = st ? '提案風格' : '說出病因'; $('#chat').replaceChildren(); $('#q').value = '';
+  const C = $('#chips'); C.replaceChildren();
+  (st ? CHIPS2 : CHIPS).forEach(t => { const b = el('button', '', t); b.type = 'button'; b.onclick = () => { b.remove(); ask(t); }; C.append(b); });
+  say('sys', st ? '業主走進事務所，坐下來了' : '圖上紅圈是屋主說有問題的地方'); say('', k.open); nums();
+}
+
+function ask(t) {
+  t = t.trim(); if (!t || s.q >= maxQ) return;
+  say('me', t);
+  const r = st ? K.ask(c, t, S.TOPICS, S.TEXT) : K.ask(c, t);
+  if (r.topic && s.asked[r.topic] && r.counted) { say('', '剛剛講過了啊：' + r.text); return; }
+  if (r.counted) { s.q++; s.asked[r.topic] = 1; }
+  say('', r.text);
+  if (!r.counted) say('sys', '沒問到線索，不扣次數');
+  nums();
+}
+
+function openTests() {
+  const T = $('#tests'); T.replaceChildren();
+  $('#dth').textContent = st ? '給他看哪個樣品？' : '要做什麼檢查？';
+  $('#dtp').textContent = st ? '最多看 4 個，再多他就煩了。' : '屋主只肯出 12,000 元，花完就沒了。';
+  if (st) {
+    S.SAMPLES.forEach(t => {
+      const b = el('button'); b.append(el('span', '', t.name), el('span', '', s.done[t.id] ? '看過了' : '')); b.disabled = !!s.done[t.id];
+      b.onclick = () => { s.done[t.id] = 1; s.cost++; $('#dt').close(); say('me', '你看看這個：' + t.name); say('', c.r[t.id] || '嗯…還好，沒什麼感覺。'); nums(); };
+      T.append(b);
+    });
+    return $('#dt').showModal();
+  }
+  K.TESTS.forEach(t => {
+    const b = el('button'); b.append(el('span', '', t.name), el('span', '', s.done[t.id] ? '做過了' : t.price ? money(t.price) : '免費'));
+    b.disabled = !!s.done[t.id] || s.cost + t.price > K.BUDGET;
+    b.onclick = () => { s.done[t.id] = 1; s.cost += t.price; $('#dt').close(); say('rep', K.test(c, t.id), '檢查結果：' + t.name); nums(); };
+    T.append(b);
+  });
+  $('#dt').showModal();
+}
+
+function finish(win) {
+  const score = win ? Math.max(10, 100 - s.q * 3 - (st ? s.cost * 3 : Math.round(s.cost / 500)) - s.g * 15 - (s.hint ? 10 : 0)) : 0;
+  const old = save[c.id];
+  if (!old || score > old.score) save[c.id] = { win, score };
+  try { localStorage.setItem('kancuo', JSON.stringify(save)); } catch (e) {}
+  const rank = !win ? '再練練' : score >= 80 ? (st ? '讀心術' : '神醫') : score >= 60 ? '老手' : '過關';
+  const used = st ? `看了 ${s.cost} 個樣品` : `花了 ${money(s.cost)}`;
+  const D = $('#end'); D.replaceChildren();
+  D.append(el('div', 'stamp', rank), el('h2', '', st ? (win ? '「對！就是這個！」' : '業主去找別人了') : win ? '找到病因了！' : '這次沒找到'));
+  D.append(el('p', '', win ? `${score} 分。問了 ${s.q} 次，${used}。` : st ? '他說：「我們再聯絡。」' : '屋主決定去找別人了。'));
+  const p = el('div'); p.innerHTML = st ? S.room(c.style) : draw(c, true); D.append(p); if (!st) D.append(el('p', 'key', '紅圈是症狀，藍點是病因的位置'));
+  (st ? [['業主要的是', S.STYLES.find(x => x.id === c.style).name], ['怎麼看出來', c.why]] : [['病因', c.answer], ['為什麼', c.why], ['怎麼處理', c.fix]]).forEach(([h, t]) => D.append(el('h3', '', h), el('p', '', t)));
+  const row = el('div', 'row'), sh = el('button', '', '分享結果'), ok = el('button', 'go', st ? '見下一位業主' : '看下一間');
+  sh.onclick = async () => {
+    const t = `【看厝】「${c.title}」\n${win ? `我是${rank}，${score} 分！問了 ${s.q} 次，${used}` : '我失敗了…'}\n${st ? '你猜得出這個業主要什麼風格嗎？' : '你看得出這間房子怎麼了嗎？'}`;
+    try { if (navigator.share) await navigator.share({ text: t }); else { await navigator.clipboard.writeText(t); sh.textContent = '已複製'; } }
+    catch (e) { if (e.name !== 'AbortError') sh.textContent = '沒辦法分享'; }
+  };
+  ok.onclick = () => D.close();
+  row.append(sh, ok); D.append(row); D.showModal(); D.scrollTop = 0;
+}
+
+function openPick() {
+  const P = $('#pick'); P.replaceChildren();
+  S.STYLES.forEach(x => {
+    const b = el('button'); b.innerHTML = S.room(x.id); b.append(el('span', '', x.name)); b.disabled = !!s.done['p' + x.id];
+    b.onclick = () => {
+      $('#dp').close(); s.done['p' + x.id] = 1;
+      say('me pic', '我提案：' + x.name); const m = $('#chat').lastChild; m.insertAdjacentHTML('afterbegin', S.room(x.id));
+      if (x.id === c.style) return finish(true);
+      s.g++; nums();
+      if (s.g >= S.MAX_G) return finish(false);
+      say('', c.no[x.id] || '感覺不太對…可是我說不上來哪裡不對。');
+    };
+    P.append(b);
+  });
+  $('#dp').showModal();
+}
+
+$('#form').onsubmit = e => { e.preventDefault(); const t = $('#q').value; $('#q').value = ''; ask(t); };
+$('#bt').onclick = openTests;
+$('#bh').onclick = () => { s.hint = true; say('tip', c.hint, '師父說'); nums(); };
+$('#bg').onclick = () => { if (st) return openPick(); $('#g').value = ''; $('#dg').showModal(); };
+$('#gf').onsubmit = e => {
+  e.preventDefault(); const t = $('#g').value.trim(); if (!t) return;
+  $('#dg').close(); say('me', '我覺得是：' + t);
+  const r = K.judge(c, t);
+  if (r.ok) return finish(true);
+  s.g++; nums();
+  if (s.g >= K.MAX_G) return finish(false);
+  say('tip', r.text, '不對喔');
+};
+$('#end').onclose = home;
+$('#back').onclick = home;
+document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => b.closest('dialog').close());
+home();
+</script>
+</body>
+</html>
