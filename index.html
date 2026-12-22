@@ -62,6 +62,8 @@ h1,h2,p{margin:0}
 .nums{display:grid;font-size:15px}
 .nums div{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--thin);padding:0 12px}
 .nums div:last-child{border:0}
+#face{font-size:14px;line-height:1.35;color:var(--soft);padding-block:3px}
+#face.hot{color:var(--red);font-weight:700}
 #chat{overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:10px;background:linear-gradient(#e9eceb 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,#e9eceb 1px,transparent 1px) 0 0/24px 24px}
 .m{max-width:84%;padding:7px 12px;background:#fff;border:1px solid var(--line);align-self:flex-start;overflow-wrap:anywhere}
 .m.me{align-self:flex-end;background:var(--ink);color:#fff}
@@ -144,6 +146,7 @@ dialog h2{font-size:22px;margin-bottom:8px;line-height:1.3}
       <div>還能問<b id="nq"></b></div>
       <div><span id="lb"></span><b id="nb"></b></div>
       <div><span id="lg"></span><b id="ng"></b></div>
+      <div id="face"></div>
     </div>
   </section>
   <section id="chat" aria-live="polite"></section>
@@ -160,8 +163,8 @@ dialog h2{font-size:22px;margin-bottom:8px;line-height:1.3}
 <dialog id="dn"><form id="nf"><h2>怎麼稱呼你？</h2><p>取個暱稱再開始玩，不用真名。</p><input id="n" maxlength="12" autocomplete="off" aria-label="暱稱" placeholder="最多 12 個字"><p class="note" id="nnote">暱稱、成績和你猜的答案會記錄下來，用來統計和改進題目。</p><div class="row"><button class="go">開始玩</button></div></form></dialog>
 <dialog id="end"></dialog>
 
-<script src="cases.js?v=11"></script>
-<script src="styles.js?v=8"></script>
+<script src="cases.js?v=14"></script>
+<script src="styles.js?v=9"></script>
 <script>
 const $ = s => document.querySelector(s), K = window.KC, S = window.ST;
 const CHIPS = ['什麼時候開始的？', '下雨會更嚴重嗎？', '在哪個位置？', '以前修過嗎？', '屋齡幾年？'];
@@ -214,15 +217,16 @@ function say(cls, text, head) {
 
 function nums() {
   $('#nq').textContent = (maxQ - s.q) + ' 次'; $('#nb').textContent = st ? (maxS - s.cost) + ' 次' : money(K.BUDGET - s.cost); $('#ng').textContent = (maxG - s.g) + ' 次';
+  $('#face').textContent = `${c.who}${K.TEMPER[c.id].face[stage()]}`; $('#face').className = stage() > 1 ? 'hot' : '';
   $('#q').disabled = $('#form button').disabled = s.busy || s.q >= maxQ; $('#bt').disabled = s.busy || (st && s.cost >= maxS); $('#bg').disabled = s.busy;
   $('#q').placeholder = s.q >= maxQ ? '他不想再回答了' : '問問題…';
   document.querySelectorAll('#chips button').forEach(b => b.disabled = s.q >= maxQ);
-  $('#bh').disabled = s.hint;
+  $('#bh').disabled = s.busy || s.hint;
 }
 
 function start(k) {
   if (!me) { after = k; return askName(); }
-  c = k; st = !!k.style; maxQ = st ? S.MAX_Q : K.MAX_Q; maxS = S.MAX_S; maxG = st ? S.MAX_G : K.MAX_G; s = { t0: Date.now(), q: 0, cost: 0, g: 0, hint: false, asked: {}, done: {}, talk: [], busy: false };
+  c = k; st = !!k.style; maxQ = st ? S.MAX_Q : K.MAX_Q; maxS = S.MAX_S; maxG = st ? S.MAX_G : K.MAX_G; s = { t0: Date.now(), mad: 0, limit: K.TEMPER[k.id].cap + (Math.random() < .5 ? 0 : 1), sorry: 0, q: 0, cost: 0, g: 0, hint: false, asked: {}, done: {}, talk: [], busy: false };
   $('#home').hidden = true; $('#play').hidden = false;
   $('#ttl').textContent = k.title; $('#pno').textContent = no(k); $('#sub').textContent = `${k.who}｜${k.house}`;
   $('#pic').innerHTML = st ? S.room('empty') : draw(k, false);
@@ -256,7 +260,7 @@ async function askAI(t) {
   if (!aiOn) return null;
   const x = new AbortController(), timer = setTimeout(() => x.abort(), 9000);
   try {
-    const r = await fetch('api/ask', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: String(c.id), q: t, h: s.talk.slice(-3) }), signal: x.signal });
+    const r = await fetch('api/ask', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: String(c.id), q: t, h: s.talk.slice(-5), mad: stage() }), signal: x.signal });
     if (r.status === 405) aiOn = false;
     return r.ok ? await r.json() : null;
   } catch (e) { return null; } finally { clearTimeout(timer); }
@@ -270,18 +274,49 @@ async function ask(t, quick) {
     const r = await askAI(t);
     wait.remove(); mine.busy = false;
     if (mine !== s) return;
+    if (r && r.text) { const n = K.anger(c.id, t, r.mad); if (n) { s.talk.push([t, r.text]); return angry(r.text, n); } calm(t); }
     if (r && r.text) {
       say('', r.text); s.talk.push([t, r.text]);
       if (r.counted) s.q++; else say('sys', '沒問到線索，不扣次數');
       nums(); return;
     }
   }
+  const n = quick ? 0 : K.anger(c.id, t, 0);
+  if (n) return angry(K.TEMPER[c.id].say[stage() ? 1 : 0], n);
+  calm(t);
   const r = st ? K.ask(c, t, S.TOPICS, S.TEXT) : K.ask(c, t);
   if (r.topic && s.asked[r.topic] && r.counted) { say('', '剛剛講過了啊：' + r.text); return; }
   if (r.counted) { s.q++; s.asked[r.topic] = 1; }
   say('', r.text); s.talk.push([t, r.text]);
   if (!r.counted) say('sys', '沒問到線索，不扣次數');
   nums();
+}
+
+// 業主的脾氣：每個人忍耐度不同，還有一點隨機，不告訴玩家還剩多少
+function stage() { return !s.mad ? 0 : s.mad >= s.limit - 1 ? 2 : 1; }
+function angry(text, n) {
+  const was = stage(); s.mad += n; say('', text); nums();
+  if (s.mad < s.limit) { if (stage() !== was) say('sys', $('#face').textContent); return; }
+  const mine = s; s.busy = true; nums(); setTimeout(() => { if (mine === s && !$('#play').hidden) fired(); }, 1500);
+}
+function calm(t) {
+  if (!s.mad || s.sorry >= 2 || !K.SORRY.test(t)) return;
+  const was = stage(); s.sorry++; s.mad = Math.max(0, s.mad - K.TEMPER[c.id].calm); nums();
+  if (stage() !== was) say('sys', $('#face').textContent);
+}
+let again = null;
+function fired() {
+  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  track('fired'); const [h, t, stamp] = K.FIRE[c.id], k = c, D = $('#end'); D.replaceChildren();
+  D.append(el('div', 'stamp', stamp), el('h2', '', h), el('p', 'crown', `${c.who}：「${t}」`), el('p', 'key', '這次不算答錯，答案也不告訴你。去道歉，還有機會。'));
+  const row = el('div', 'row'), sh = el('button', '', '分享結果'), ok = el('button', 'go', '道歉重來');
+  sh.onclick = () => share(sh, `【菜鳥建築師】「${k.title}」\n${h}！\n${k.who}：「${t}」\n你能撐多久？\n${location.origin}${location.pathname}?c=${k.id}`);
+  ok.onclick = () => { again = k; D.close(); };
+  row.append(sh, ok); D.append(row); D.showModal(); D.scrollTop = 0;
+}
+async function share(b, t) {
+  try { if (navigator.share) await navigator.share({ text: t }); else { await navigator.clipboard.writeText(t); b.textContent = '已複製'; } }
+  catch (e) { if (e.name !== 'AbortError') b.textContent = '沒辦法分享'; }
 }
 
 function openTests() {
@@ -323,10 +358,9 @@ function finish(win) {
   const p = el('div'); p.innerHTML = st ? S.room(c.style) : draw(c, true); D.append(p); { const bar = el('div', 'bar'); bar.append(el('span', '', c.title), el('span', '', '比例 N.T.S.'), el('span', 'no', no(c))); D.append(bar); } if (!st) D.append(el('p', 'key', '紅色雲線是症狀，藍點是病因的位置'));
   (st ? [['業主要的是', S.STYLES.find(x => x.id === c.style).name], ['怎麼看出來', c.why]] : [['病因', c.answer], ['為什麼', c.why], ['怎麼處理', c.fix], ...(c.master ? [['師父說', c.master]] : [])]).forEach(([h, t]) => D.append(el('h3', '', h), el('p', '', t)));
   const row = el('div', 'row'), sh = el('button', '', '分享結果'), ok = el('button', 'go', st ? '見下一位業主' : '看下一間');
-  sh.onclick = async () => {
+  sh.onclick = () => {
     const t = `【菜鳥建築師】「${c.title}」\n${win ? `我是${rank}，${score} 分！問了 ${s.q} 次，${used}` : '我失敗了…'}\n${st ? '你猜得出這個業主要什麼風格嗎？' : '你看得出這間房子怎麼了嗎？'}\n${location.origin}${location.pathname}?c=${c.id}`;
-    try { if (navigator.share) await navigator.share({ text: t }); else { await navigator.clipboard.writeText(t); sh.textContent = '已複製'; } }
-    catch (e) { if (e.name !== 'AbortError') sh.textContent = '沒辦法分享'; }
+    share(sh, t);
   };
   ok.onclick = () => D.close();
   row.append(sh, ok); D.append(row); D.showModal(); D.scrollTop = 0;
@@ -363,7 +397,7 @@ $('#gf').onsubmit = e => {
   if (s.g >= maxG) return finish(false);
   say('tip', r.text, '不對喔');
 };
-$('#end').onclose = home;
+$('#end').onclose = () => { const k = again; again = null; home(); if (k) start(k); };
 $('#back').onclick = home;
 document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => b.closest('dialog').close());
 home();
