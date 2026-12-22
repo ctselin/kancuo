@@ -91,6 +91,7 @@ dialog h2{font-size:22px;margin-bottom:8px}
   <p class="sub">進階題。問屋主、做檢查，找出漏水和裂縫的真正原因。</p>
   <div id="list2" class="list"></div>
   <p class="note">這是遊戲，檢查費用是虛構的，說明也經過簡化。家裡真的有裂縫或漏水，請找專業人員到現場看。</p>
+  <p class="note" id="ainote" hidden>你打字問的問題會送給 AI，由 AI 扮演業主回答。請不要輸入真實姓名、電話或地址。</p>
 </main>
 
 <main id="play" hidden>
@@ -112,12 +113,12 @@ dialog h2{font-size:22px;margin-bottom:8px}
 </main>
 
 <dialog id="dt"><h2 id="dth"></h2><p id="dtp"></p><div id="tests"></div><div class="row"><button data-x>先不要</button></div></dialog>
-<dialog id="dg"><form id="gf"><h2>病因是什麼？</h2><p>寫原因，不要只寫症狀。</p><input id="g" maxlength="20" autocomplete="off" aria-label="病因" placeholder="例如：水管破裂"><div class="row"><button type="button" data-x>再想想</button><button class="go">確定</button></div></form></dialog>
+<dialog id="dg"><form id="gf"><h2>病因是什麼？</h2><p>寫原因，不要只寫症狀。</p><input id="g" maxlength="30" autocomplete="off" aria-label="病因" placeholder="例如：水管破裂"><div class="row"><button type="button" data-x>再想想</button><button class="go">確定</button></div></form></dialog>
 <dialog id="dp"><h2>提案哪一種風格？</h2><p>提錯三次，業主就去找別人了。</p><div id="pick"></div><div class="row"><button data-x>再想想</button></div></dialog>
 <dialog id="end"></dialog>
 
-<script src="cases.js?v=3"></script>
-<script src="styles.js?v=3"></script>
+<script src="cases.js?v=5"></script>
+<script src="styles.js?v=5"></script>
 <script>
 const $ = s => document.querySelector(s), K = window.KC, S = window.ST;
 const CHIPS = ['什麼時候開始的？', '下雨會更嚴重嗎？', '在哪個位置？', '以前修過嗎？', '屋齡幾年？'];
@@ -159,30 +160,53 @@ function say(cls, text, head) {
 
 function nums() {
   $('#nq').textContent = (maxQ - s.q) + ' 次'; $('#nb').textContent = st ? (S.MAX_S - s.cost) + ' 次' : money(K.BUDGET - s.cost); $('#ng').textContent = (K.MAX_G - s.g) + ' 次';
-  $('#q').disabled = $('#form button').disabled = s.q >= maxQ; $('#bt').disabled = st && s.cost >= S.MAX_S;
+  $('#q').disabled = $('#form button').disabled = s.busy || s.q >= maxQ; $('#bt').disabled = s.busy || (st && s.cost >= S.MAX_S); $('#bg').disabled = s.busy;
   $('#q').placeholder = s.q >= maxQ ? '他不想再回答了' : '問問題…';
   document.querySelectorAll('#chips button').forEach(b => b.disabled = s.q >= maxQ);
   $('#bh').disabled = s.hint;
 }
 
 function start(k) {
-  c = k; st = !!k.style; maxQ = st ? S.MAX_Q : K.MAX_Q; s = { q: 0, cost: 0, g: 0, hint: false, asked: {}, done: {} };
+  c = k; st = !!k.style; maxQ = st ? S.MAX_Q : K.MAX_Q; s = { q: 0, cost: 0, g: 0, hint: false, asked: {}, done: {}, talk: [], busy: false };
   $('#home').hidden = true; $('#play').hidden = false;
   $('#ttl').textContent = k.title; $('#sub').textContent = `${k.who}｜${k.house}`;
   $('#pic').innerHTML = st ? S.room('empty') : draw(k, false);
   $('#lb').textContent = st ? '看樣品' : '檢查費'; $('#lg').textContent = st ? '可以提案' : '可以猜'; $('#bt').textContent = st ? '給看樣品' : '做檢查'; $('#bg').textContent = st ? '提案風格' : '說出病因'; $('#chat').replaceChildren(); $('#q').value = '';
   const C = $('#chips'); C.replaceChildren();
-  (st ? CHIPS2 : CHIPS).forEach(t => { const b = el('button', '', t); b.type = 'button'; b.onclick = () => { b.remove(); ask(t); }; C.append(b); });
+  (st ? CHIPS2 : CHIPS).forEach(t => { const b = el('button', '', t); b.type = 'button'; b.onclick = () => { if (s.busy) return; b.remove(); ask(t, true); }; C.append(b); });
   say('sys', st ? '業主走進事務所，坐下來了' : '圖上紅圈是屋主說有問題的地方'); say('', k.open); nums();
 }
 
-function ask(t) {
-  t = t.trim(); if (!t || s.q >= maxQ) return;
+// 有 AI 的網站先問 AI 業主；AI 沒空、額度用完或沒有 AI 時，用寫好的回答
+let aiOn = !/github\.io$|^localhost$/.test(location.hostname) || new URLSearchParams(location.search).has('ai');
+async function askAI(t) {
+  if (!aiOn) return null;
+  const x = new AbortController(), timer = setTimeout(() => x.abort(), 9000);
+  try {
+    const r = await fetch('api/ask', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: String(c.id), q: t, h: s.talk.slice(-3) }), signal: x.signal });
+    if (r.status === 404 || r.status === 405) aiOn = false;
+    return r.ok ? await r.json() : null;
+  } catch (e) { return null; } finally { clearTimeout(timer); }
+}
+
+async function ask(t, quick) {
+  t = t.trim(); if (!t || s.busy || s.q >= maxQ) return;
   say('me', t);
+  if (!quick && aiOn) {
+    const mine = s; s.busy = true; nums(); say('', '…'); const wait = $('#chat').lastChild;
+    const r = await askAI(t);
+    wait.remove(); mine.busy = false;
+    if (mine !== s) return;
+    if (r && r.text) {
+      say('', r.text); s.talk.push([t, r.text]);
+      if (r.counted) s.q++; else say('sys', '沒問到線索，不扣次數');
+      nums(); return;
+    }
+  }
   const r = st ? K.ask(c, t, S.TOPICS, S.TEXT) : K.ask(c, t);
   if (r.topic && s.asked[r.topic] && r.counted) { say('', '剛剛講過了啊：' + r.text); return; }
   if (r.counted) { s.q++; s.asked[r.topic] = 1; }
-  say('', r.text);
+  say('', r.text); s.talk.push([t, r.text]);
   if (!r.counted) say('sys', '沒問到線索，不扣次數');
   nums();
 }
@@ -213,7 +237,7 @@ function finish(win) {
   const old = save[c.id];
   if (!old || score > old.score) save[c.id] = { win, score };
   try { localStorage.setItem('kancuo', JSON.stringify(save)); } catch (e) {}
-  const rank = !win ? '再練練' : score >= 80 ? (st ? '讀心術' : '神醫') : score >= 60 ? '老手' : '過關';
+  const rank = !win ? '再練練' : score >= 80 ? (st ? '讀心大師' : '神醫') : score >= 60 ? '老手' : '過關';
   const used = st ? `看了 ${s.cost} 個樣品` : `花了 ${money(s.cost)}`;
   const D = $('#end'); D.replaceChildren();
   D.append(el('div', 'stamp', rank), el('h2', '', st ? (win ? '「對！就是這個！」' : '業主去找別人了') : win ? '找到病因了！' : '這次沒找到'));
@@ -222,7 +246,7 @@ function finish(win) {
   (st ? [['業主要的是', S.STYLES.find(x => x.id === c.style).name], ['怎麼看出來', c.why]] : [['病因', c.answer], ['為什麼', c.why], ['怎麼處理', c.fix]]).forEach(([h, t]) => D.append(el('h3', '', h), el('p', '', t)));
   const row = el('div', 'row'), sh = el('button', '', '分享結果'), ok = el('button', 'go', st ? '見下一位業主' : '看下一間');
   sh.onclick = async () => {
-    const t = `【看厝】「${c.title}」\n${win ? `我是${rank}，${score} 分！問了 ${s.q} 次，${used}` : '我失敗了…'}\n${st ? '你猜得出這個業主要什麼風格嗎？' : '你看得出這間房子怎麼了嗎？'}`;
+    const t = `【看厝】「${c.title}」\n${win ? `我是${rank}，${score} 分！問了 ${s.q} 次，${used}` : '我失敗了…'}\n${st ? '你猜得出這個業主要什麼風格嗎？' : '你看得出這間房子怎麼了嗎？'}\n${location.origin}${location.pathname}?c=${c.id}`;
     try { if (navigator.share) await navigator.share({ text: t }); else { await navigator.clipboard.writeText(t); sh.textContent = '已複製'; } }
     catch (e) { if (e.name !== 'AbortError') sh.textContent = '沒辦法分享'; }
   };
@@ -264,6 +288,8 @@ $('#end').onclose = home;
 $('#back').onclick = home;
 document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => b.closest('dialog').close());
 home();
+{ const id = new URLSearchParams(location.search).get('c'), k = [...S.CLIENTS, ...K.CASES].find(x => String(x.id) === id); if (k) start(k); }
+$('#ainote').hidden = !aiOn;
 </script>
 </body>
 </html>
